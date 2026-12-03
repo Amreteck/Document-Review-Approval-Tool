@@ -4,7 +4,11 @@ DocFlow is a demo web app for controlled documents. Documents move through revie
 
 There is no server, no build step and no install. Everything is saved in your browser.
 
-## Running it
+**Live demo:** <https://amreteck.github.io/Document-Review-Approval-Tool/>
+
+Each visitor gets their own copy of the sample data in their own browser, so people using the live demo do not see each other's changes.
+
+## Running it locally
 
 Open `index.html` in Chrome, Edge or Firefox.
 
@@ -111,3 +115,7 @@ Colors are CSS variables at the top of `styles.css`. Dark mode follows your syst
 - **Not for regulated use.** The signatures and audit trail are demonstrations only.
 
 Making it a real multi-user system would need a backend with a database, user accounts and file storage.
+
+## Deployment
+
+The app is hosted on GitHub Pages from the `main` branch of this repository. Pushing to `main` updates the live demo. Because the app is static files with relative paths, any other static host works too.
