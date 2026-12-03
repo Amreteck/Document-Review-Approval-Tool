@@ -173,8 +173,10 @@ input[type="file"] { padding: 6px; }
   background: var(--primary); color: var(--on-primary); font-size: 13px;
 }
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
-.user-switch { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; min-width: 0; }
-.user-switch select { min-width: 0; }
+.account { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.account-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.account-text strong { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account:empty { display: none; }
 .icon-btn {
   display: grid; place-items: center; flex: none;
   width: 34px; height: 34px; border-radius: 8px;
@@ -213,6 +215,21 @@ input[type="file"] { padding: 6px; }
 .sidebar-foot { padding: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--sidebar-text); text-decoration: underline; cursor: pointer; }
 .demo-note { margin: 8px 0 0; font-size: 12px; color: var(--sidebar-text); opacity: 0.7; }
+.credit { margin: 10px 0 0; font-size: 12px; font-weight: 600; color: var(--sidebar-text); }
+
+/* ---------- sign-in screens ---------- */
+body.auth-mode .sidebar, body.auth-mode .nav-toggle, body.auth-mode .account { display: none; }
+body.auth-mode .main { grid-column: 1 / -1; }
+.auth-wrap { max-width: 440px; margin: 24px auto 0; }
+.auth-card h1 { margin-bottom: 4px; }
+.auth-card > p.muted { margin-bottom: 18px; }
+.btn-block { width: 100%; }
+.auth-switch { margin: 14px 0 0; text-align: center; }
+.auth-help summary { cursor: pointer; font-weight: 600; }
+.auth-help ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+.auth-help li { margin-bottom: 4px; }
+.auth-credit { text-align: center; }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; padding: 1px 5px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); }
 
 .main { grid-column: 2; grid-row: 2; min-width: 0; padding: 24px 28px 56px; outline: none; }
 
@@ -493,7 +510,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; font-size: 13px; }
   .main { padding: 16px 16px 48px; }
   .topbar { padding: 0 12px; gap: 8px; }
   .hide-sm { display: none; }
-  .user-switch select { max-width: 160px; }
+  .auth-wrap { margin-top: 8px; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field-row { grid-template-columns: minmax(0, 1fr); }
   .viewer { height: 60vh; min-height: 320px; }

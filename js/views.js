@@ -87,7 +87,7 @@
     const overdue = Store.db.tasks.filter(WF.isOverdue).length;
     const mine = WF.tasksFor(user.id);
     const owned = docs.filter(d => d.ownerId === user.id).sort(byTimeDesc('updatedAt')).slice(0, 5);
-    const recent = Store.db.audit.slice().sort(byTimeDesc('at')).slice(0, 7);
+    const recent = Store.db.audit.filter(a => a.docId).sort(byTimeDesc('at')).slice(0, 7);
 
     const tiles = ['Draft', 'In Review', 'In Approval', 'Approved'].map(s => `
       <a class="tile" href="#/library?status=${encodeURIComponent(s)}">
@@ -379,6 +379,77 @@
       <p class="table-foot muted">${rows.length} entr${rows.length === 1 ? 'y' : 'ies'}</p>`;
   }
 
+  /* ---------- sign-in screens ---------- */
+
+  const CREDIT = '<p class="muted small auth-credit">Created by Amreteck · Demo app: accounts and documents are stored only in this browser.</p>';
+
+  function signIn() {
+    const builtIn = Store.db.users.filter(u => u.builtIn);
+    return `<div class="auth-wrap">
+      <form class="card auth-card" data-form="signin">
+        <h1>Sign in</h1>
+        <p class="muted">Review and approve controlled documents.</p>
+        <label class="field"><span>Username</span>
+          <input name="username" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label class="field"><span>Password</span>
+          <input type="password" name="password" autocomplete="current-password"></label>
+        <p class="form-error" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        <p class="auth-switch">New here? <a href="#/signup">Create an account</a></p>
+      </form>
+      <details class="card auth-help">
+        <summary>Built-in accounts</summary>
+        <p class="small muted">These come with the app. The first time you sign in to one, you choose its password.</p>
+        <ul>${builtIn.map(u => `<li><code>${esc(u.username)}</code> · ${esc(u.name)} · ${esc(u.role)}${u.passwordHash ? '' : ' <span class="tag">no password yet</span>'}</li>`).join('')}</ul>
+      </details>
+      ${CREDIT}</div>`;
+  }
+
+  function signUp() {
+    return `<div class="auth-wrap">
+      <form class="card auth-card" data-form="signup">
+        <h1>Create an account</h1>
+        <p class="muted">Your name is used on reviews and electronic signatures.</p>
+        <label class="field"><span>Full name</span><input name="name" required maxlength="60" autocomplete="name"></label>
+        <label class="field"><span>Username</span>
+          <input name="username" required minlength="3" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false">
+          <span class="muted small">3 to 30 letters, numbers, dots, dashes or underscores.</span></label>
+        <div class="field-row">
+          <label class="field"><span>Role</span><select name="role" required>${options(Auth.ROLES, 'Author')}</select></label>
+          <label class="field"><span>Department</span><select name="department" required>${options(WF.DEPARTMENTS, '')}</select></label>
+        </div>
+        <label class="field"><span>Password</span><input type="password" name="password" required minlength="8" autocomplete="new-password">
+          <span class="muted small">At least 8 characters.</span></label>
+        <label class="field"><span>Confirm password</span><input type="password" name="confirm" required minlength="8" autocomplete="new-password"></label>
+        <p class="form-error" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+        <p class="auth-switch">Already have an account? <a href="#/signin">Sign in</a></p>
+      </form>
+      ${CREDIT}</div>`;
+  }
+
+  function setPassword(user) {
+    return `<div class="auth-wrap">
+      <form class="card auth-card" data-form="set-password">
+        <h1>Choose a password</h1>
+        <p class="muted">This is the first sign-in to <strong>${esc(user.name)}</strong> (<code>${esc(user.username)}</code>). Choose a password to finish signing in.</p>
+        <input type="text" name="username" value="${esc(user.username)}" autocomplete="username" hidden>
+        <label class="field"><span>New password</span><input type="password" name="password" required minlength="8" autocomplete="new-password">
+          <span class="muted small">At least 8 characters.</span></label>
+        <label class="field"><span>Confirm password</span><input type="password" name="confirm" required minlength="8" autocomplete="new-password"></label>
+        <p class="form-error" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Set password and sign in</button>
+        <p class="auth-switch"><a href="#/signin" data-action="cancel-set-password">Back to sign in</a></p>
+      </form>
+      ${CREDIT}</div>`;
+  }
+
+  function account(user) {
+    return `<span class="avatar" aria-hidden="true">${esc(initials(user.id))}</span>
+      <span class="account-text hide-sm"><strong>${esc(user.name)}</strong><span class="muted small">${esc(user.role)}</span></span>
+      <button class="btn btn-sm" data-action="sign-out">Sign out</button>`;
+  }
+
   function notFound() {
     return pageHead('Not found', 'That page or document does not exist.') + '<a class="btn" href="#/dashboard">Back to dashboard</a>';
   }
@@ -386,6 +457,6 @@
   window.V = {
     esc, fmtDT, fmtDue, userName, options, pickUsers,
     dashboard, inbox, library, libraryTable, newDoc, docDetail, docTabs, docPanel,
-    audit, auditTable, filteredAudit, notFound,
+    audit, auditTable, filteredAudit, notFound, signIn, signUp, setPassword, account,
   };
 })();

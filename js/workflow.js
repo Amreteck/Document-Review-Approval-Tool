@@ -301,7 +301,7 @@
   }
 
   window.WF = {
-    STATUSES, TYPES, DEPARTMENTS, today, addDays, canManage, nextMinor,
+    STATUSES, TYPES, DEPARTMENTS, today, addDays, canManage, nextMinor, log,
     createDocument, uploadVersion, updateDetails, startReview, routeForApproval, completeTask,
     cancelWorkflow, makeObsolete, addComment, logDownload,
     availableActions, myPendingTask, tasksFor, docTasks, isOverdue, decisionLabel,

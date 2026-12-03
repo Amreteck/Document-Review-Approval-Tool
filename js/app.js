@@ -1,4 +1,4 @@
-/* DocFlow app shell: hash router, user switcher, events, modals and toasts. */
+/* DocFlow app shell: hash router, sign-in gate, events, modals and toasts. */
 (function () {
   'use strict';
 
@@ -10,7 +10,15 @@
       docId: null, docTab: 'details', viewVersion: null,
       lib: { q: '', status: '', type: '', department: '', sort: 'updatedAt', dir: 'desc' },
       audit: { q: '', action: '' },
+      pendingUserId: null, // built-in account waiting for its first password
+      afterSignIn: null, // page to return to after signing in
     };
+  }
+
+  function showFormError(form, message) {
+    const err = form.querySelector('.form-error');
+    err.textContent = message;
+    err.hidden = false;
   }
 
   function saveBlob(blob, name) {
@@ -50,11 +58,41 @@
       return { path, parts: path.split('/').filter(Boolean), params: new URLSearchParams(query || '') };
     },
 
+    renderAuth(page) {
+      const st = this.state;
+      const pending = st.pendingUserId && Store.user(st.pendingUserId);
+      let html;
+      let title;
+      if (page === 'signup') {
+        html = V.signUp(); title = 'Create account';
+      } else if (pending && !pending.passwordHash) {
+        html = V.setPassword(pending); title = 'Choose a password';
+      } else {
+        st.pendingUserId = null;
+        if (page !== 'signin') {
+          if (page) st.afterSignIn = location.hash; // remember the page asked for
+          history.replaceState(null, '', '#/signin');
+        }
+        html = V.signIn(); title = 'Sign in';
+      }
+      $('#app').innerHTML = html;
+      document.title = `${title} · DocFlow`;
+      this.lastPath = null;
+      const first = $('#app input:not([hidden])');
+      if (first) first.focus();
+    },
+
     render() {
-      const { path, parts, params } = this.parseHash();
-      const page = parts[0] || 'dashboard';
+      const { parts, params } = this.parseHash();
+      let page = parts[0] || '';
       const user = this.user();
       const st = this.state;
+      document.body.classList.toggle('auth-mode', !user);
+      if (!user) { this.renderAuth(page); return; }
+      if (!page || page === 'signin' || page === 'signup') {
+        page = 'dashboard';
+        history.replaceState(null, '', '#/dashboard');
+      }
       let html;
       let title = 'DocFlow';
       let doc = null;
@@ -92,8 +130,7 @@
 
     renderChrome(page) {
       const user = this.user();
-      $('#user-select').innerHTML = Store.db.users.map(u =>
-        `<option value="${u.id}"${u.id === user.id ? ' selected' : ''}>${V.esc(u.name)} · ${V.esc(u.role)}</option>`).join('');
+      $('#account').innerHTML = V.account(user);
       document.querySelectorAll('[data-nav]').forEach(a => {
         const on = a.dataset.nav === page || (page === 'doc' && a.dataset.nav === 'library');
         a.classList.toggle('active', on);
@@ -179,7 +216,41 @@
         }
         case 'download': this.download(); break;
         case 'export-csv': this.exportCsv(); break;
+        case 'sign-out': this.signOut(); break;
+        case 'cancel-set-password':
+          e.preventDefault();
+          st.pendingUserId = null;
+          this.render();
+          break;
         default: break;
+      }
+    },
+
+    signOut() {
+      Auth.signOut();
+      this.closeModal();
+      this.state = freshState();
+      if (location.hash === '#/signin') this.render();
+      else location.hash = '#/signin';
+      this.toast('Signed out');
+    },
+
+    // Runs an async sign-in step from an auth form, then opens the app.
+    async runAuthForm(form, step) {
+      const btn = form.querySelector('[type=submit]');
+      btn.disabled = true;
+      form.querySelector('.form-error').hidden = true;
+      try {
+        const message = await step(new FormData(form));
+        if (!message) { this.render(); return; } // moved to another auth step
+        const target = this.state.afterSignIn || '#/dashboard';
+        this.state.afterSignIn = null;
+        this.state.pendingUserId = null;
+        if (location.hash === target) this.render(); else location.hash = target;
+        this.toast(message);
+      } catch (ex) {
+        showFormError(form, ex.message);
+        btn.disabled = false;
       }
     },
 
@@ -193,11 +264,7 @@
     },
 
     onChange(e) {
-      if (e.target.id === 'user-select') {
-        Store.setCurrentUser(e.target.value);
-        this.render();
-        this.toast(`Now signed in as ${this.user().name}`);
-      } else if (e.target.dataset.change === 'view-version') {
+      if (e.target.dataset.change === 'view-version') {
         this.state.viewVersion = e.target.value;
         this.render();
       }
@@ -210,6 +277,23 @@
       e.preventDefault();
       if (kind === 'new-doc') this.submitNewDoc(form);
       else if (kind === 'comment') this.submitComment(form);
+      else if (kind === 'signin') {
+        this.runAuthForm(form, async fd => {
+          const r = await Auth.signIn(fd.get('username'), fd.get('password'));
+          if (r.needsPassword) { this.state.pendingUserId = r.user.id; return null; }
+          return `Welcome back, ${r.user.name}`;
+        });
+      } else if (kind === 'signup') {
+        this.runAuthForm(form, async fd => {
+          const user = await Auth.signUp(Object.fromEntries(fd));
+          return `Account created. Welcome, ${user.name}`;
+        });
+      } else if (kind === 'set-password') {
+        this.runAuthForm(form, async fd => {
+          const user = await Auth.setInitialPassword(this.state.pendingUserId, fd.get('password'), fd.get('confirm'));
+          return `Password set. Welcome, ${user.name}`;
+        });
+      }
     },
 
     async submitNewDoc(form) {
@@ -322,10 +406,12 @@
     confirmReset() {
       this.openModal({
         title: 'Clear all data',
-        body: '<p>This deletes every document, version, comment and audit entry in this browser. It cannot be undone.</p>',
+        body: '<p>This deletes every document, version, comment and audit entry in this browser. User accounts are kept. It cannot be undone.</p>',
         submit: 'Clear data', danger: true, done: 'All data cleared',
         run: async () => {
           await Store.reset();
+          WF.log(null, this.user().id, 'All data cleared', '');
+          Store.save();
           this.state = freshState();
           this.lastPath = null;
           if (location.hash !== '#/dashboard') history.replaceState(null, '', '#/dashboard');
@@ -379,11 +465,20 @@
               ${reasonField('Reason', 'e.g. Content verified against the current process')}
               <label class="field"><span>Type your full name to sign</span>
                 <input name="signName" autocomplete="off" spellcheck="false" required placeholder="${esc(user.name)}"></label>
+              <label class="field"><span>Your password</span>
+                <input type="password" name="password" required autocomplete="current-password"></label>
               <p class="note">Demo e-signature: records your name, meaning, reason and time. Not a 21 CFR Part 11 compliant signature.</p>`,
-            run: fd => WF.completeTask(t.id, {
-              decision: fd.get('decision'), comment: fd.get('reason'),
-              signature: { name: fd.get('signName'), reason: fd.get('reason') },
-            }, user.id),
+            run: async fd => {
+              if (!(await Auth.verify(user, fd.get('password')))) {
+                WF.log(doc.id, user.id, 'Signature failed', 'Incorrect password');
+                Store.save();
+                throw new Error('Incorrect password. The signature was not recorded.');
+              }
+              WF.completeTask(t.id, {
+                decision: fd.get('decision'), comment: fd.get('reason'),
+                signature: { name: fd.get('signName'), reason: fd.get('reason') },
+              }, user.id);
+            },
           };
         },
         upload: () => ({
