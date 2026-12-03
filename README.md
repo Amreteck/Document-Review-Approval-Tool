@@ -6,7 +6,7 @@ There is no server, no build step and no install. Everything is saved in your br
 
 **Live demo:** <https://amreteck.github.io/Document-Review-Approval-Tool/>
 
-Each visitor gets their own copy of the sample data in their own browser, so people using the live demo do not see each other's changes.
+Each visitor's documents are stored in their own browser, so people using the live demo do not see each other's changes.
 
 ## Running it locally
 
@@ -22,15 +22,17 @@ Then open the address it prints.
 
 ## Trying it out
 
-The app starts with six sample documents and five sample people. Use the **Signed in as** menu at the top to switch between people. There are no passwords; switching users stands in for logging in.
+The app starts with an empty library and five built-in people. Use the **Signed in as** menu at the top to switch between people. There are no passwords; switching users stands in for logging in.
 
-| Person | Role | What they can do in the sample data |
+| Person | Role | Department |
 |---|---|---|
-| Alex Kim | Author | Owns most documents. Starts reviews and approvals. |
-| Priya Shah | Reviewer | Has a review waiting on the Data Privacy Policy. |
-| Jordan Lee | Approver | Has an overdue approval on the Q3 Quality Report. |
-| Morgan Chen | Reviewer | Owns the Visitor Sign-in Form and the rejected Remote Work Policy. |
-| Sam Ortiz | Admin | Can manage any document. |
+| Alex Kim | Author | Quality Assurance |
+| Priya Shah | Reviewer | Regulatory Affairs |
+| Jordan Lee | Approver | Quality Assurance |
+| Sam Ortiz | Admin (can manage any document) | IT |
+| Morgan Chen | Reviewer | Operations |
+
+To change the people, edit the `USERS` list in `js/store.js`.
 
 A full walk-through:
 
@@ -41,7 +43,7 @@ A full walk-through:
 5. Switch to **Jordan** and choose **Sign: approve or reject**. Type the full name "Jordan Lee" to sign.
 6. The document becomes **Approved** with version **1.0**. Check the **Signatures** and **Audit** tabs.
 
-**Reset demo data** at the bottom of the sidebar deletes everything and restores the samples.
+**Clear all data** at the bottom of the sidebar deletes every document, version, comment and audit entry in your browser.
 
 ## Document lifecycle
 
@@ -97,9 +99,8 @@ doc-review/
 ├── index.html      # App shell: top bar, sidebar, main area
 ├── styles.css      # Colors, layout, light and dark theme, phone layout
 ├── js/
-│   ├── store.js    # Saving data: localStorage for records, IndexedDB for files
+│   ├── store.js    # Saving data (localStorage for records, IndexedDB for files) and the user list
 │   ├── workflow.js # Lifecycle rules, versioning, signatures, audit logging
-│   ├── seed.js     # Sample documents and history
 │   ├── views.js    # HTML for each screen
 │   └── app.js      # Page routing, buttons, forms, pop-ups, messages
 └── README.md

@@ -321,9 +321,9 @@
 
     confirmReset() {
       this.openModal({
-        title: 'Reset demo data',
-        body: '<p>This deletes every document, version, comment and audit entry in this browser and restores the sample data. It cannot be undone.</p>',
-        submit: 'Reset data', danger: true, done: 'Demo data restored',
+        title: 'Clear all data',
+        body: '<p>This deletes every document, version, comment and audit entry in this browser. It cannot be undone.</p>',
+        submit: 'Clear data', danger: true, done: 'All data cleared',
         run: async () => {
           await Store.reset();
           this.state = freshState();

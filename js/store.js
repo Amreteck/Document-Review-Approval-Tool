@@ -6,6 +6,9 @@
   'use strict';
 
   const KEY = 'docflow.v1';
+  // Bumped from 1 to 2 when sample documents were removed: browsers holding
+  // schema-1 data (with the old samples) are cleared once on next load.
+  const SCHEMA = 2;
   const USER_KEY = 'docflow.currentUser';
   const DB_NAME = 'docflow-files';
   const FILE_STORE = 'files';
@@ -51,14 +54,12 @@
   function safeRemove(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
 
   function emptyDb() {
-    return { schema: 1, users: USERS.map(u => ({ ...u })), documents: [], tasks: [], comments: [], audit: [], counter: 0 };
+    return { schema: SCHEMA, users: USERS.map(u => ({ ...u })), documents: [], tasks: [], comments: [], audit: [], counter: 0 };
   }
 
   const Store = {
     db: null,
-    clock: null, // set by the seed script to backdate sample history
-
-    now() { return new Date(this.clock || Date.now()).toISOString(); },
+    now() { return new Date().toISOString(); },
     uid(prefix) { return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`; },
     save() { safeSet(KEY, JSON.stringify(this.db)); },
 
@@ -86,7 +87,7 @@
       if (raw) {
         try {
           const db = JSON.parse(raw);
-          if (db && db.schema === 1) { this.db = db; return; }
+          if (db && db.schema === SCHEMA) { this.db = db; return; }
         } catch (e) { /* fall through to reset */ }
       }
       await this.reset();
@@ -97,7 +98,6 @@
       memFiles.clear();
       this.db = emptyDb();
       safeRemove(USER_KEY);
-      try { await window.DocFlowSeed(this); } finally { this.clock = null; }
       this.save();
     },
   };

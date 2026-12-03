@@ -144,7 +144,7 @@
 
   function libraryTable(st) {
     const docs = filterDocs(st);
-    if (!docs.length) return empty('No documents match these filters.');
+    if (!docs.length) return empty(Store.db.documents.length ? 'No documents match these filters.' : 'No documents yet. Choose New document to create the first one.');
     const cols = [['number', 'Number'], ['title', 'Title'], ['type', 'Type', 'hide-sm'], ['department', 'Department', 'hide-md'],
       ['currentVersion', 'Version'], ['status', 'Status'], ['owner', 'Owner', 'hide-md'], ['updatedAt', 'Updated', 'hide-sm']];
     const head = cols.map(([k, label, cls]) => {
