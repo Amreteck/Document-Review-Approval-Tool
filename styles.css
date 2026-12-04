@@ -225,6 +225,7 @@ body.auth-mode .main { grid-column: 1 / -1; }
 .auth-card > p.muted { margin-bottom: 18px; }
 .btn-block { width: 100%; }
 .auth-switch { margin: 14px 0 0; text-align: center; }
+.auth-notice { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: var(--primary-soft); color: var(--text); font-size: 14px; }
 .auth-help summary { cursor: pointer; font-weight: 600; }
 .auth-help ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
 .auth-help li { margin-bottom: 4px; }

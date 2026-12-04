@@ -12,6 +12,7 @@
       audit: { q: '', action: '' },
       pendingUserId: null, // built-in account waiting for its first password
       afterSignIn: null, // page to return to after signing in
+      authNotice: '', // message shown on the sign-in page (e.g. "check your email")
     };
   }
 
@@ -49,7 +50,41 @@
         $('#app').innerHTML = `<div class="card">Could not load data: ${V.esc(e.message)}</div>`;
         return;
       }
+      if (Store.cloud) {
+        // Shared data cannot be wiped from the app, and is not "in this browser".
+        $('[data-action="reset-demo"]').hidden = true;
+        $('.demo-note').textContent = 'Accounts, documents and files are shared through Supabase. Everyone who signs in sees the same library.';
+        Store.onSyncError = err => this.onSyncError(err);
+        window.addEventListener('focus', () => this.backgroundRefresh());
+      }
       this.render();
+    },
+
+    // A change could not be saved to Supabase: reload the shared data so the
+    // screen shows what is really stored.
+    async onSyncError(err) {
+      console.error('DocFlow: save failed', err);
+      this.toast(`Not saved: ${err.message}`, 'error');
+      try { await Store.loadAll(); } catch (e) { /* keep what we have */ }
+      if (!$('#modal-root').childElementCount) this.render();
+    },
+
+    // Picks up other people's changes. Redraws only when something changed and
+    // the user is not in the middle of a form.
+    async backgroundRefresh() {
+      if (!Store.cloud || !this.user() || this.refreshing) return;
+      this.refreshing = true;
+      const hash = location.hash;
+      try {
+        const changed = await Store.refresh();
+        const active = document.activeElement;
+        const busy = $('#modal-root').childElementCount || (active && active.closest && active.closest('#app form'));
+        if (changed && hash === location.hash && !busy) this.render();
+      } catch (e) {
+        console.warn('DocFlow: refresh failed', e);
+      } finally {
+        this.refreshing = false;
+      }
     },
 
     parseHash() {
@@ -73,7 +108,7 @@
           if (page) st.afterSignIn = location.hash; // remember the page asked for
           history.replaceState(null, '', '#/signin');
         }
-        html = V.signIn(); title = 'Sign in';
+        html = V.signIn(st.authNotice); title = 'Sign in';
       }
       $('#app').innerHTML = html;
       document.title = `${title} · DocFlow`;
@@ -152,7 +187,7 @@
       const el = $('#viewer');
       if (token !== this.viewerToken || !el) return;
       if (this.objectUrl) { URL.revokeObjectURL(this.objectUrl); this.objectUrl = null; }
-      if (!blob) { el.innerHTML = '<div class="viewer-empty">This file is not stored in this browser.</div>'; return; }
+      if (!blob) { el.innerHTML = `<div class="viewer-empty">${Store.cloud ? 'This file could not be loaded.' : 'This file is not stored in this browser.'}</div>`; return; }
       const type = rec.mimeType || blob.type || '';
       if (type === 'application/pdf') {
         this.objectUrl = URL.createObjectURL(blob);
@@ -177,7 +212,7 @@
     },
 
     bind() {
-      window.addEventListener('hashchange', () => this.render());
+      window.addEventListener('hashchange', () => { this.render(); this.backgroundRefresh(); });
       document.addEventListener('click', e => this.onClick(e));
       document.addEventListener('input', e => this.onInput(e));
       document.addEventListener('change', e => this.onChange(e));
@@ -226,8 +261,12 @@
       }
     },
 
-    signOut() {
-      Auth.signOut();
+    async signOut() {
+      try {
+        await Auth.signOut();
+      } catch (e) {
+        this.toast(`Sign-out problem: ${e.message}`, 'error');
+      }
       this.closeModal();
       this.state = freshState();
       if (location.hash === '#/signin') this.render();
@@ -246,6 +285,7 @@
         const target = this.state.afterSignIn || '#/dashboard';
         this.state.afterSignIn = null;
         this.state.pendingUserId = null;
+        this.state.authNotice = '';
         if (location.hash === target) this.render(); else location.hash = target;
         this.toast(message);
       } catch (ex) {
@@ -279,14 +319,19 @@
       else if (kind === 'comment') this.submitComment(form);
       else if (kind === 'signin') {
         this.runAuthForm(form, async fd => {
-          const r = await Auth.signIn(fd.get('username'), fd.get('password'));
+          const r = await Auth.signIn(fd.get('login'), fd.get('password'));
           if (r.needsPassword) { this.state.pendingUserId = r.user.id; return null; }
           return `Welcome back, ${r.user.name}`;
         });
       } else if (kind === 'signup') {
         this.runAuthForm(form, async fd => {
-          const user = await Auth.signUp(Object.fromEntries(fd));
-          return `Account created. Welcome, ${user.name}`;
+          const r = await Auth.signUp(Object.fromEntries(fd));
+          if (r.confirmEmail) {
+            this.state.authNotice = `Account created. We sent a confirmation link to ${r.email}. Open it, then sign in.`;
+            history.replaceState(null, '', '#/signin');
+            return null;
+          }
+          return `Account created. Welcome, ${r.user.name}`;
         });
       } else if (kind === 'set-password') {
         this.runAuthForm(form, async fd => {
@@ -333,7 +378,7 @@
       const version = this.state.viewVersion || doc.currentVersion;
       const rec = doc.versions.find(v => v.version === version);
       const blob = rec && await Store.getFile(rec.fileId);
-      if (!blob) { this.toast('This file is not stored in this browser.', 'error'); return; }
+      if (!blob) { this.toast(Store.cloud ? 'This file could not be downloaded.' : 'This file is not stored in this browser.', 'error'); return; }
       saveBlob(blob, rec.fileName);
       WF.logDownload(doc.id, version, this.user().id);
       if (this.state.docTab === 'audit') this.refreshPanel();

@@ -104,8 +104,7 @@
       dueDate: null, effectiveDate: null, createdAt: S.now(), updatedAt: S.now(),
     };
     const rec = await storeVersion(doc, data.file, data.fileName, '0.1', 'Initial draft', actorId);
-    S.db.counter += 1;
-    doc.number = `DOC-${String(S.db.counter).padStart(4, '0')}`;
+    doc.number = await S.nextDocNumber();
     S.db.documents.push(doc);
     log(doc.id, actorId, 'Document created', `${doc.number} "${title}" v0.1 (${rec.fileName})`);
     S.save();

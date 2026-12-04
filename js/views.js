@@ -381,28 +381,34 @@
 
   /* ---------- sign-in screens ---------- */
 
-  const CREDIT = '<p class="muted small auth-credit">Created by Amreteck · Demo app: accounts and documents are stored only in this browser.</p>';
+  const credit = () => `<p class="muted small auth-credit">Created by Amreteck · ${Store.cloud
+    ? 'Accounts and documents are shared through Supabase.'
+    : 'Demo app: accounts and documents are stored only in this browser.'}</p>`;
 
-  function signIn() {
+  function signIn(notice) {
     const builtIn = Store.db.users.filter(u => u.builtIn);
+    const login = Store.cloud
+      ? '<label class="field"><span>Email</span><input type="email" name="login" required autocomplete="email" autocapitalize="none" spellcheck="false"></label>'
+      : '<label class="field"><span>Username</span><input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>';
+    const help = builtIn.length ? `<details class="card auth-help">
+        <summary>Built-in accounts</summary>
+        <p class="small muted">These come with the app. The first time you sign in to one, you choose its password.</p>
+        <ul>${builtIn.map(u => `<li><code>${esc(u.username)}</code> · ${esc(u.name)} · ${esc(u.role)}${u.passwordHash ? '' : ' <span class="tag">no password yet</span>'}</li>`).join('')}</ul>
+      </details>` : '';
     return `<div class="auth-wrap">
       <form class="card auth-card" data-form="signin">
         <h1>Sign in</h1>
         <p class="muted">Review and approve controlled documents.</p>
-        <label class="field"><span>Username</span>
-          <input name="username" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        ${notice ? `<p class="auth-notice" role="status">${esc(notice)}</p>` : ''}
+        ${login}
         <label class="field"><span>Password</span>
           <input type="password" name="password" autocomplete="current-password"></label>
         <p class="form-error" role="alert" hidden></p>
         <button class="btn btn-primary btn-block" type="submit">Sign in</button>
         <p class="auth-switch">New here? <a href="#/signup">Create an account</a></p>
       </form>
-      <details class="card auth-help">
-        <summary>Built-in accounts</summary>
-        <p class="small muted">These come with the app. The first time you sign in to one, you choose its password.</p>
-        <ul>${builtIn.map(u => `<li><code>${esc(u.username)}</code> · ${esc(u.name)} · ${esc(u.role)}${u.passwordHash ? '' : ' <span class="tag">no password yet</span>'}</li>`).join('')}</ul>
-      </details>
-      ${CREDIT}</div>`;
+      ${help}
+      ${credit()}</div>`;
   }
 
   function signUp() {
@@ -411,6 +417,7 @@
         <h1>Create an account</h1>
         <p class="muted">Your name is used on reviews and electronic signatures.</p>
         <label class="field"><span>Full name</span><input name="name" required maxlength="60" autocomplete="name"></label>
+        ${Store.cloud ? '<label class="field"><span>Email</span><input type="email" name="email" required autocomplete="email" autocapitalize="none" spellcheck="false"></label>' : ''}
         <label class="field"><span>Username</span>
           <input name="username" required minlength="3" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false">
           <span class="muted small">3 to 30 letters, numbers, dots, dashes or underscores.</span></label>
@@ -425,7 +432,7 @@
         <button class="btn btn-primary btn-block" type="submit">Create account</button>
         <p class="auth-switch">Already have an account? <a href="#/signin">Sign in</a></p>
       </form>
-      ${CREDIT}</div>`;
+      ${credit()}</div>`;
   }
 
   function setPassword(user) {
@@ -441,7 +448,7 @@
         <button class="btn btn-primary btn-block" type="submit">Set password and sign in</button>
         <p class="auth-switch"><a href="#/signin" data-action="cancel-set-password">Back to sign in</a></p>
       </form>
-      ${CREDIT}</div>`;
+      ${credit()}</div>`;
   }
 
   function account(user) {
